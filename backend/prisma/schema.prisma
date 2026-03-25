@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER_IN
+  TRANSFER_OUT
+  API_DEPOSIT
+}
+
+model User {
+  id        String    @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  accounts  Account[]
+}
+
+model Account {
+  id              String        @id @default(cuid())
+  number          String        @unique
+  alias           String
+  type            AccountType   @default(CHECKING)
+  balance         Decimal       @db.Decimal(14, 2)
+  currency        String        @default("GTQ")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  transactions    Transaction[] @relation("primaryAccount")
+  counterEntries  Transaction[] @relation("counterpartyAccount")
+}
+
+model Transaction {
+  id                    String          @id @default(cuid())
+  type                  TransactionType
+  amount                Decimal         @db.Decimal(14, 2)
+  description           String?
+  reference             String?
+  externalReference     String?
+  createdAt             DateTime        @default(now())
+  accountId             String
+  counterpartyAccountId String?
+  account               Account         @relation("primaryAccount", fields: [accountId], references: [id])
+  counterpartyAccount   Account?        @relation("counterpartyAccount", fields: [counterpartyAccountId], references: [id])
+}
+
+model ApiClient {
+  id        String   @id @default(cuid())
+  name      String
+  apiKey    String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

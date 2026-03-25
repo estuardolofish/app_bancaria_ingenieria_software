@@ -1,0 +1,45 @@
+export type NavSection = "overview" | "users" | "operations" | "partner" | "activity";
+
+export type Account = {
+  id: string;
+  number: string;
+  alias: string;
+  type: string;
+  currency: string;
+  balance: number;
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+};
+
+export type Transaction = {
+  id: string;
+  type: string;
+  amount: number;
+  description?: string | null;
+  reference?: string | null;
+  externalReference?: string | null;
+  accountId: string;
+  counterpartyAccountId?: string | null;
+  createdAt: string;
+};
+
+export type DashboardSummary = {
+  stats: {
+    usersCount: number;
+    accountsCount: number;
+    transactionsCount: number;
+    totalBalance: number;
+  };
+  latestAccounts: Array<{
+    id: string;
+    alias: string;
+    number: string;
+    currency: string;
+    balance: number;
+  }>;
+  latestTransactions: Transaction[];
+};

@@ -1,0 +1,71 @@
+import { ConflictException, Injectable } from "@nestjs/common";
+import { AccountType } from "@prisma/client";
+import { serializeAccount } from "../common/serializers/account.serializer";
+import { PrismaService } from "../prisma/prisma.service";
+import { CreateUserDto } from "./dto/create-user.dto";
+
+function generateAccountNumber() {
+  const random = Math.floor(10000000 + Math.random() * 90000000);
+  return `AC-${random}`;
+}
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(data: CreateUserDto) {
+    const emailExists = await this.prisma.user.findUnique({
+      where: { email: data.email }
+    });
+
+    if (emailExists) {
+      throw new ConflictException("Ya existe un usuario con ese correo.");
+    }
+
+    const created = await this.prisma.user.create({
+      data: {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        accounts: {
+          create: {
+            alias: data.accountAlias,
+            type: data.accountType ?? AccountType.CHECKING,
+            number: generateAccountNumber(),
+            balance: "0.00"
+          }
+        }
+      },
+      include: {
+        accounts: true
+      }
+    });
+
+    return {
+      id: created.id,
+      firstName: created.firstName,
+      lastName: created.lastName,
+      email: created.email,
+      accounts: created.accounts.map((account) => serializeAccount(account))
+    };
+  }
+
+  async findAll() {
+    const users = await this.prisma.user.findMany({
+      include: {
+        accounts: true
+      },
+      orderBy: {
+        createdAt: "desc"
+      }
+    });
+
+    return users.map((user) => ({
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      accounts: user.accounts.map((account) => serializeAccount(account))
+    }));
+  }
+}
