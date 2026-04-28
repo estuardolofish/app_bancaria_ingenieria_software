@@ -2,6 +2,10 @@
   "name": "app-bancaria-ingenieria-software",
   "private": true,
   "version": "0.1.0",
+  "packageManager": "npm@10.9.3",
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "backend",
     "frontend"
