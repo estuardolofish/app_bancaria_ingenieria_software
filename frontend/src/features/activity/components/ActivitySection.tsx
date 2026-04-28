@@ -1,4 +1,5 @@
 import { SectionCard } from "../../../components/ui/SectionCard";
+import { openTransactionReceipt } from "../../../services/api";
 import type { Account, Transaction } from "../../../types/banking";
 
 type ActivitySectionProps = {
@@ -47,10 +48,25 @@ export function ActivitySection({ accounts, transactions, onRefresh }: ActivityS
                 <div>
                   <strong>{transaction.type}</strong>
                   <p>{transaction.description ?? "Sin descripción"}</p>
+                  <p className="transaction-meta">
+                    Ref. interna: {transaction.reference ?? "Sin referencia"}
+                  </p>
+                  {transaction.externalReference ? (
+                    <p className="transaction-meta">
+                      Ref. externa: {transaction.externalReference}
+                    </p>
+                  ) : null}
                 </div>
-                <div>
+                <div className="transaction-actions">
                   <strong>Q {transaction.amount.toFixed(2)}</strong>
                   <p>{new Date(transaction.createdAt).toLocaleString()}</p>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => openTransactionReceipt(transaction.id)}
+                  >
+                    Imprimir comprobante
+                  </button>
                 </div>
               </div>
             ))

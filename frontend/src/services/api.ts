@@ -1,6 +1,10 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 const PARTNER_API_KEY = import.meta.env.VITE_PARTNER_API_KEY ?? "demo-bank-partner-key";
 
+export function getReceiptUrl(transactionId: string) {
+  return `${API_URL}/transactions/${transactionId}/receipt`;
+}
+
 async function parseResponse(response: Response) {
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}));
@@ -76,4 +80,8 @@ export async function createPartnerDeposit(payload: Record<string, unknown>) {
   });
 
   return parseResponse(response);
+}
+
+export function openTransactionReceipt(transactionId: string) {
+  window.open(getReceiptUrl(transactionId), "_blank", "noopener,noreferrer");
 }

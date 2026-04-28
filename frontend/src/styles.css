@@ -40,6 +40,12 @@ button {
   cursor: pointer;
 }
 
+.secondary-button {
+  background: rgba(15, 107, 80, 0.12);
+  color: var(--accent-dark);
+  border: 1px solid rgba(15, 107, 80, 0.18);
+}
+
 input {
   width: 100%;
   border-radius: 14px;
@@ -215,6 +221,17 @@ form {
   gap: 1rem;
 }
 
+.transaction-actions {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: end;
+}
+
+.transaction-meta {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 code {
   background: rgba(16, 35, 28, 0.06);
   padding: 0.15rem 0.35rem;
@@ -241,5 +258,9 @@ code {
   .transaction-card {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .transaction-actions {
+    justify-items: start;
   }
 }
