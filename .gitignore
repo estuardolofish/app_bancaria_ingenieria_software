@@ -6,6 +6,5 @@ coverage
 .env.*
 !.env.example
 backend/generated
-backend/prisma/migrations
 frontend/dist
 *.log
