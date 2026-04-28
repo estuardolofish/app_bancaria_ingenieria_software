@@ -18,4 +18,8 @@ export class WithdrawDto {
   @IsOptional()
   @IsString()
   reference?: string;
+
+  @IsOptional()
+  @IsString()
+  externalReference?: string;
 }

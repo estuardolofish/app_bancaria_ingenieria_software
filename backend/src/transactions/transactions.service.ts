@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { Prisma, TransactionType } from "@prisma/client";
+import { Account, Prisma, Transaction, TransactionType, User } from "@prisma/client";
 import { serializeTransaction } from "../common/serializers/transaction.serializer";
 import { toMoney } from "../common/utils/money";
 import { PrismaService } from "../prisma/prisma.service";
@@ -7,9 +7,33 @@ import { DepositDto } from "./dto/deposit.dto";
 import { TransferDto } from "./dto/transfer.dto";
 import { WithdrawDto } from "./dto/withdraw.dto";
 
+type AccountWithUser = Account & { user: User };
+type TransactionWithRelations = Transaction & {
+  account: AccountWithUser;
+  counterpartyAccount: AccountWithUser | null;
+};
+
+type ReferenceInput = {
+  reference?: string;
+  externalReference?: string;
+};
+
 @Injectable()
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private readonly transactionDetailInclude = {
+    account: {
+      include: {
+        user: true
+      }
+    },
+    counterpartyAccount: {
+      include: {
+        user: true
+      }
+    }
+  } satisfies Prisma.TransactionInclude;
 
   private async getAccountByNumber(accountNumber: string, tx: Prisma.TransactionClient = this.prisma) {
     const account = await tx.account.findUnique({
@@ -23,6 +47,32 @@ export class TransactionsService {
     return account;
   }
 
+  private generateInternalReference(type: TransactionType) {
+    const prefixMap: Record<TransactionType, string> = {
+      DEPOSIT: "DEP",
+      WITHDRAWAL: "RET",
+      TRANSFER_IN: "TRI",
+      TRANSFER_OUT: "TRF",
+      API_DEPOSIT: "API"
+    };
+    const prefix = prefixMap[type];
+    const timestamp = Date.now().toString().slice(-8);
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return `${prefix}-${timestamp}-${random}`;
+  }
+
+  private resolveReferences(
+    data: ReferenceInput,
+    type: TransactionType,
+    externalReferenceFromCaller?: string
+  ) {
+    return {
+      internalReference: this.generateInternalReference(type),
+      externalReference:
+        data.externalReference ?? externalReferenceFromCaller ?? data.reference ?? undefined
+    };
+  }
+
   async listRecent() {
     const transactions = await this.prisma.transaction.findMany({
       orderBy: {
@@ -34,10 +84,135 @@ export class TransactionsService {
     return transactions.map((transaction) => serializeTransaction(transaction));
   }
 
+  private buildTransactionStatus(transaction: TransactionWithRelations) {
+    const isTransfer = transaction.type === TransactionType.TRANSFER_OUT || transaction.type === TransactionType.TRANSFER_IN;
+    const isOutgoingTransfer = transaction.type === TransactionType.TRANSFER_OUT;
+    const sourceAccount = transaction.type === TransactionType.DEPOSIT || transaction.type === TransactionType.API_DEPOSIT
+      ? null
+      : isOutgoingTransfer
+        ? transaction.account
+        : isTransfer
+          ? transaction.counterpartyAccount
+          : transaction.account;
+    const destinationAccount = transaction.type === TransactionType.WITHDRAWAL
+      ? null
+      : isOutgoingTransfer
+        ? transaction.counterpartyAccount
+        : isTransfer
+          ? transaction.account
+          : transaction.account;
+
+    return {
+      transactionId: transaction.id,
+      reference: transaction.reference,
+      externalReference: transaction.externalReference,
+      type: isTransfer ? "TRANSFER" : transaction.type,
+      amount: Number(transaction.amount),
+      sourceAccount: sourceAccount
+        ? {
+            id: sourceAccount.id,
+            number: sourceAccount.number,
+            alias: sourceAccount.alias,
+            owner: `${sourceAccount.user.firstName} ${sourceAccount.user.lastName}`.trim()
+          }
+        : null,
+      destinationAccount: destinationAccount
+        ? {
+            id: destinationAccount.id,
+            number: destinationAccount.number,
+            alias: destinationAccount.alias,
+            owner: `${destinationAccount.user.firstName} ${destinationAccount.user.lastName}`.trim()
+          }
+        : null,
+      status: "APPLIED",
+      applied: true,
+      createdAt: transaction.createdAt,
+      description: transaction.description,
+      message: "La transacción fue aplicada con éxito."
+    };
+  }
+
+  private normalizeMatchedTransactions(transactions: TransactionWithRelations[]) {
+    if (transactions.length === 0) {
+      throw new NotFoundException("No se encontró ninguna transacción con los datos proporcionados.");
+    }
+
+    const transferOut = transactions.find(
+      (transaction) => transaction.type === TransactionType.TRANSFER_OUT
+    );
+
+    return transferOut ?? transactions[0];
+  }
+
+  async findStatusById(transactionId: string) {
+    const directMatch = await this.prisma.transaction.findUnique({
+      where: { id: transactionId },
+      include: this.transactionDetailInclude
+    });
+
+    if (!directMatch) {
+      throw new NotFoundException(`No existe la transacción ${transactionId}.`);
+    }
+
+    const normalized = directMatch.type === TransactionType.TRANSFER_IN && directMatch.reference
+      ? await this.prisma.transaction.findFirst({
+          where: {
+            reference: directMatch.reference,
+            type: TransactionType.TRANSFER_OUT
+          },
+          include: this.transactionDetailInclude
+        })
+      : null;
+
+    return this.buildTransactionStatus(normalized ?? directMatch);
+  }
+
+  async findStatusByReference(reference: string) {
+    const matches = await this.prisma.transaction.findMany({
+      where: {
+        OR: [
+          { reference },
+          { externalReference: reference }
+        ]
+      },
+      include: this.transactionDetailInclude,
+      orderBy: {
+        createdAt: "desc"
+      }
+    });
+
+    return this.buildTransactionStatus(this.normalizeMatchedTransactions(matches));
+  }
+
+  async getReceiptData(transactionId: string) {
+    const transaction = await this.prisma.transaction.findUnique({
+      where: { id: transactionId },
+      include: this.transactionDetailInclude
+    });
+
+    if (!transaction) {
+      throw new NotFoundException(`No existe la transacción ${transactionId}.`);
+    }
+
+    const normalized = transaction.type === TransactionType.TRANSFER_IN && transaction.reference
+      ? await this.prisma.transaction.findFirst({
+          where: {
+            reference: transaction.reference,
+            type: TransactionType.TRANSFER_OUT
+          },
+          include: this.transactionDetailInclude
+        })
+      : null;
+
+    return this.buildTransactionStatus(normalized ?? transaction);
+  }
+
   async deposit(data: DepositDto, type: TransactionType = TransactionType.DEPOSIT, externalReference?: string) {
     return this.prisma.$transaction(async (tx) => {
       const account = await this.getAccountByNumber(data.accountNumber, tx);
       const nextBalance = Number(account.balance) + data.amount;
+      const { internalReference, externalReference: resolvedExternalReference } =
+        this.resolveReferences(data, type, externalReference);
 
       await tx.account.update({
         where: { id: account.id },
@@ -51,8 +226,8 @@ export class TransactionsService {
           type,
           amount: toMoney(data.amount),
           description: data.description,
-          reference: data.reference,
-          externalReference,
+          reference: internalReference,
+          externalReference: resolvedExternalReference,
           accountId: account.id
         }
       });
@@ -65,6 +240,10 @@ export class TransactionsService {
     return this.prisma.$transaction(async (tx) => {
       const account = await this.getAccountByNumber(data.accountNumber, tx);
       const currentBalance = Number(account.balance);
+      const { internalReference, externalReference } = this.resolveReferences(
+        data,
+        TransactionType.WITHDRAWAL
+      );
 
       if (currentBalance < data.amount) {
         throw new BadRequestException("Saldo insuficiente para realizar el débito.");
@@ -84,7 +263,8 @@ export class TransactionsService {
           type: TransactionType.WITHDRAWAL,
           amount: toMoney(data.amount),
           description: data.description,
-          reference: data.reference,
+          reference: internalReference,
+          externalReference,
           accountId: account.id
         }
       });
@@ -101,6 +281,10 @@ export class TransactionsService {
     return this.prisma.$transaction(async (tx) => {
       const source = await this.getAccountByNumber(data.sourceAccountNumber, tx);
       const destination = await this.getAccountByNumber(data.destinationAccountNumber, tx);
+      const { internalReference, externalReference } = this.resolveReferences(
+        data,
+        TransactionType.TRANSFER_OUT
+      );
 
       if (Number(source.balance) < data.amount) {
         throw new BadRequestException("La cuenta origen no tiene saldo suficiente.");
@@ -125,7 +309,8 @@ export class TransactionsService {
           type: TransactionType.TRANSFER_OUT,
           amount: toMoney(data.amount),
           description: data.description,
-          reference: data.reference,
+          reference: internalReference,
+          externalReference,
           accountId: source.id,
           counterpartyAccountId: destination.id
         }
@@ -136,7 +321,8 @@ export class TransactionsService {
           type: TransactionType.TRANSFER_IN,
           amount: toMoney(data.amount),
           description: data.description,
-          reference: data.reference,
+          reference: internalReference,
+          externalReference,
           accountId: destination.id,
           counterpartyAccountId: source.id
         }

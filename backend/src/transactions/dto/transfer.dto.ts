@@ -22,4 +22,8 @@ export class TransferDto {
   @IsOptional()
   @IsString()
   reference?: string;
+
+  @IsOptional()
+  @IsString()
+  externalReference?: string;
 }

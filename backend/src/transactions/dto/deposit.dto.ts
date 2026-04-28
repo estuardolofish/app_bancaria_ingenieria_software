@@ -18,4 +18,8 @@ export class DepositDto {
   @IsOptional()
   @IsString()
   reference?: string;
+
+  @IsOptional()
+  @IsString()
+  externalReference?: string;
 }
