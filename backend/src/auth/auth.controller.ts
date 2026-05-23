@@ -26,6 +26,18 @@ type ResponseWithCookies = {
   clearCookie: (name: string, options: Record<string, unknown>) => void;
 };
 
+function getSessionCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    // Vercel frontend + Render backend requires cross-site cookies in browsers.
+    sameSite: isProduction ? "none" : "lax",
+    secure: isProduction,
+    maxAge: 1000 * 60 * 60 * 8
+  } as const;
+}
+
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -34,12 +46,7 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: ResponseWithCookies) {
     const { sessionId, user } = await this.authService.login(dto.email, dto.password);
 
-    response.cookie(SESSION_COOKIE_NAME, sessionId, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 1000 * 60 * 60 * 8
-    });
+    response.cookie(SESSION_COOKIE_NAME, sessionId, getSessionCookieOptions());
 
     return { user };
   }
@@ -76,8 +83,8 @@ export class AuthController {
 
     response.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production"
+      sameSite: getSessionCookieOptions().sameSite,
+      secure: getSessionCookieOptions().secure
     });
 
     return { success: true };
