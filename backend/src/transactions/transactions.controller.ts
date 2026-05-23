@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Post } from "@nestjs/common";
+import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { SessionGuard } from "../auth/session.guard";
 import { DepositDto } from "./dto/deposit.dto";
 import { TransferDto } from "./dto/transfer.dto";
 import { WithdrawDto } from "./dto/withdraw.dto";
 import { TransactionsService } from "./transactions.service";
 
 @Controller("transactions")
+@UseGuards(SessionGuard)
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 

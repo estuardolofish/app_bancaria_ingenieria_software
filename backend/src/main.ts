@@ -12,7 +12,7 @@ async function bootstrap() {
 
   app.enableCors({
     origin: allowedOrigins,
-    credentials: false
+    credentials: true
   });
 
   app.useGlobalPipes(

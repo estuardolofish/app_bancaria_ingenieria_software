@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { AccountType } from "@prisma/client";
+import { hashPassword } from "../auth/password.util";
 import { serializeAccount } from "../common/serializers/account.serializer";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -22,11 +23,12 @@ export class UsersService {
       throw new ConflictException("Ya existe un usuario con ese correo.");
     }
 
-    const created = await this.prisma.user.create({
+    const created = (await this.prisma.user.create({
       data: {
         firstName: data.firstName,
         lastName: data.lastName,
         email: data.email,
+        passwordHash: hashPassword(data.password),
         accounts: {
           create: {
             alias: data.accountAlias,
@@ -39,14 +41,14 @@ export class UsersService {
       include: {
         accounts: true
       }
-    });
+    } as any)) as any;
 
     return {
       id: created.id,
       firstName: created.firstName,
       lastName: created.lastName,
       email: created.email,
-      accounts: created.accounts.map((account) => serializeAccount(account))
+      accounts: created.accounts.map((account: any) => serializeAccount(account))
     };
   }
 

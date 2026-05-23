@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  changePassword,
   createDeposit,
   createPartnerDeposit,
   createTransfer,
@@ -11,7 +12,7 @@ import {
 } from "../services/api";
 import type { Account, DashboardSummary, Transaction } from "../types/banking";
 
-export function useBankingDashboard() {
+export function useBankingDashboard(enabled = true) {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -31,10 +32,16 @@ export function useBankingDashboard() {
   }
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     refreshData()
       .catch((error: Error) => setStatus(error.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [enabled]);
 
   async function runAction(successMessage: string, action: () => Promise<unknown>) {
     try {
@@ -64,7 +71,9 @@ export function useBankingDashboard() {
       createTransfer: (payload: Record<string, unknown>) =>
         runAction("Transferencia completada.", () => createTransfer(payload)),
       createPartnerDeposit: (payload: Record<string, unknown>) =>
-        runAction("Depósito externo registrado.", () => createPartnerDeposit(payload))
+        runAction("Depósito externo registrado.", () => createPartnerDeposit(payload)),
+      changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+        runAction("Contraseña actualizada correctamente.", () => changePassword(payload))
     }
   };
 }

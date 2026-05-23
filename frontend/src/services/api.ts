@@ -14,72 +14,99 @@ async function parseResponse(response: Response) {
   return response.json();
 }
 
-export async function getDashboardSummary() {
-  const response = await fetch(`${API_URL}/dashboard/summary`);
+async function request(path: string, init?: RequestInit) {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {})
+    }
+  });
+
   return parseResponse(response);
+}
+
+export async function getDashboardSummary() {
+  return request("/dashboard/summary", { method: "GET" });
 }
 
 export async function getAccounts() {
-  const response = await fetch(`${API_URL}/accounts`);
-  return parseResponse(response);
+  return request("/accounts", { method: "GET" });
 }
 
 export async function getTransactions() {
-  const response = await fetch(`${API_URL}/transactions`);
-  return parseResponse(response);
+  return request("/transactions", { method: "GET" });
 }
 
 export async function createUser(payload: Record<string, unknown>) {
-  const response = await fetch(`${API_URL}/users`, {
+  return request("/users", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-
-  return parseResponse(response);
 }
 
 export async function createDeposit(payload: Record<string, unknown>) {
-  const response = await fetch(`${API_URL}/transactions/deposit`, {
+  return request("/transactions/deposit", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-
-  return parseResponse(response);
 }
 
 export async function createWithdraw(payload: Record<string, unknown>) {
-  const response = await fetch(`${API_URL}/transactions/withdraw`, {
+  return request("/transactions/withdraw", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-
-  return parseResponse(response);
 }
 
 export async function createTransfer(payload: Record<string, unknown>) {
-  const response = await fetch(`${API_URL}/transactions/transfer`, {
+  return request("/transactions/transfer", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-
-  return parseResponse(response);
 }
 
 export async function createPartnerDeposit(payload: Record<string, unknown>) {
-  const response = await fetch(`${API_URL}/partner/deposits`, {
+  return request("/partner/deposits", {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
       "x-api-key": PARTNER_API_KEY
     },
     body: JSON.stringify(payload)
   });
+}
 
-  return parseResponse(response);
+export async function login(payload: { email: string; password: string }) {
+  return request("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function getMe() {
+  return request("/auth/me", { method: "GET" });
+}
+
+export async function logout() {
+  return request("/auth/logout", { method: "POST" });
+}
+
+export async function recoverPassword(payload: { email: string; newPassword: string }) {
+  return request("/auth/recover-password", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function changePassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  return request("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
 }
 
 export function openTransactionReceipt(transactionId: string) {

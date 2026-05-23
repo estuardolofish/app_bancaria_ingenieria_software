@@ -1,4 +1,5 @@
-import { Controller, Get, Header, Param, Res } from "@nestjs/common";
+import { Controller, Get, Header, Param, Res, UseGuards } from "@nestjs/common";
+import { SessionGuard } from "../auth/session.guard";
 import { TransactionsService } from "./transactions.service";
 
 function escapeHtml(value: string | null | undefined) {
@@ -141,6 +142,7 @@ function buildReceiptHtml(receipt: Awaited<ReturnType<TransactionsService["getRe
 }
 
 @Controller()
+@UseGuards(SessionGuard)
 export class TransactionStatusController {
   constructor(private readonly transactionsService: TransactionsService) {}
 

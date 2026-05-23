@@ -14,6 +14,10 @@ export class CreateUserDto {
   email!: string;
 
   @IsString()
+  @MinLength(6)
+  password!: string;
+
+  @IsString()
   @MinLength(3)
   accountAlias!: string;
 
