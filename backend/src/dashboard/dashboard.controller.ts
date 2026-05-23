@@ -4,6 +4,7 @@ import { DashboardService } from "./dashboard.service";
 
 type RequestWithUser = {
   userId?: string;
+  userRole?: string;
 };
 
 @Controller("dashboard")
@@ -16,6 +17,6 @@ export class DashboardController {
     if (!request.userId) {
       throw new UnauthorizedException("No autenticado.");
     }
-    return this.dashboardService.getSummary(request.userId);
+    return this.dashboardService.getSummary(request.userId, request.userRole === "ADMIN");
   }
 }

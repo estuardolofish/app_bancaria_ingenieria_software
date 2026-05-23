@@ -4,6 +4,7 @@ import { AccountsService } from "./accounts.service";
 
 type RequestWithUser = {
   userId?: string;
+  userRole?: string;
 };
 
 @Controller("accounts")
@@ -16,6 +17,6 @@ export class AccountsController {
     if (!request.userId) {
       throw new UnauthorizedException("No autenticado.");
     }
-    return this.accountsService.findAll(request.userId);
+    return this.accountsService.findAll(request.userId, request.userRole === "ADMIN");
   }
 }

@@ -155,34 +155,40 @@ function buildReceiptHtml(receipt: Awaited<ReturnType<TransactionsService["getRe
 export class TransactionStatusController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
-  private getUserId(request: { userId?: string }) {
+  private getRequestContext(request: { userId?: string; userRole?: string }) {
     if (!request.userId) {
       throw new UnauthorizedException("No autenticado.");
     }
-    return request.userId;
+    return { userId: request.userId, isAdmin: request.userRole === "ADMIN" };
   }
 
   @Get("transaction-status/:transactionId")
-  findById(@Req() request: { userId?: string }, @Param("transactionId") transactionId: string) {
-    return this.transactionsService.findStatusById(this.getUserId(request), transactionId);
+  findById(
+    @Req() request: { userId?: string; userRole?: string },
+    @Param("transactionId") transactionId: string
+  ) {
+    const { userId, isAdmin } = this.getRequestContext(request);
+    return this.transactionsService.findStatusById(userId, transactionId, isAdmin);
   }
 
   @Get("transaction-status/reference/:reference")
-  findByReference(@Req() request: { userId?: string }, @Param("reference") reference: string) {
-    return this.transactionsService.findStatusByReference(this.getUserId(request), reference);
+  findByReference(
+    @Req() request: { userId?: string; userRole?: string },
+    @Param("reference") reference: string
+  ) {
+    const { userId, isAdmin } = this.getRequestContext(request);
+    return this.transactionsService.findStatusByReference(userId, reference, isAdmin);
   }
 
   @Get("transactions/:transactionId/receipt")
   @Header("Content-Type", "text/html; charset=utf-8")
   async getReceipt(
-    @Req() request: { userId?: string },
+    @Req() request: { userId?: string; userRole?: string },
     @Param("transactionId") transactionId: string,
     @Res() response: { send: (body: string) => void }
   ) {
-    const receipt = await this.transactionsService.getReceiptData(
-      this.getUserId(request),
-      transactionId
-    );
+    const { userId, isAdmin } = this.getRequestContext(request);
+    const receipt = await this.transactionsService.getReceiptData(userId, transactionId, isAdmin);
     response.send(buildReceiptHtml(receipt));
   }
 }

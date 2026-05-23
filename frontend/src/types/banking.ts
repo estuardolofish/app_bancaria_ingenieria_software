@@ -1,4 +1,13 @@
 export type NavSection = "overview" | "users" | "operations" | "partner" | "activity";
+export type UserRole = "ADMIN" | "CUSTOMER";
+
+export type AuthUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+};
 
 export type Account = {
   id: string;

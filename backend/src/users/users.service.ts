@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import { AccountType } from "@prisma/client";
+import { AccountType, UserRole } from "@prisma/client";
 import { hashPassword } from "../auth/password.util";
 import { serializeAccount } from "../common/serializers/account.serializer";
 import { PrismaService } from "../prisma/prisma.service";
@@ -29,6 +29,7 @@ export class UsersService {
         lastName: data.lastName,
         email: data.email,
         passwordHash: hashPassword(data.password),
+        role: data.role ?? UserRole.CUSTOMER,
         accounts: {
           create: {
             alias: data.accountAlias,
@@ -48,6 +49,7 @@ export class UsersService {
       firstName: created.firstName,
       lastName: created.lastName,
       email: created.email,
+      role: created.role,
       accounts: created.accounts.map((account: any) => serializeAccount(account))
     };
   }
@@ -67,6 +69,7 @@ export class UsersService {
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
+      role: user.role,
       accounts: user.accounts.map((account) => serializeAccount(account))
     }));
   }

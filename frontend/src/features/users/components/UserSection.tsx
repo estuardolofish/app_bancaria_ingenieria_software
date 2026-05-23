@@ -11,7 +11,8 @@ const initialUser = {
   lastName: "",
   email: "",
   password: "",
-  accountAlias: ""
+  accountAlias: "",
+  role: "CUSTOMER"
 };
 
 const initialPasswordForm = {
@@ -71,6 +72,13 @@ export function UserSection({ onCreateUser, onChangePassword }: UserSectionProps
               setForm((current) => ({ ...current, accountAlias: event.target.value }))
             }
           />
+          <select
+            value={form.role}
+            onChange={(event) => setForm((current) => ({ ...current, role: event.target.value }))}
+          >
+            <option value="CUSTOMER">Cliente</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
           <button type="submit">Crear usuario</button>
         </form>
       </SectionCard>

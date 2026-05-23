@@ -73,11 +73,13 @@ export class TransactionsService {
     };
   }
 
-  async listRecent(userId: string) {
+  async listRecent(userId: string, isAdmin = false) {
     const transactions = await this.prisma.transaction.findMany({
-      where: {
-        OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
-      },
+      where: isAdmin
+        ? undefined
+        : {
+            OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
+          },
       orderBy: {
         createdAt: "desc"
       },
@@ -147,7 +149,7 @@ export class TransactionsService {
     return transferOut ?? transactions[0];
   }
 
-  async findStatusById(userId: string, transactionId: string) {
+  async findStatusById(userId: string, transactionId: string, isAdmin = false) {
     const directMatch = await this.prisma.transaction.findUnique({
       where: { id: transactionId },
       include: this.transactionDetailInclude
@@ -157,7 +159,11 @@ export class TransactionsService {
       throw new NotFoundException(`No existe la transacción ${transactionId}.`);
     }
 
-    if (directMatch.account.userId !== userId && directMatch.counterpartyAccount?.userId !== userId) {
+    if (
+      !isAdmin &&
+      directMatch.account.userId !== userId &&
+      directMatch.counterpartyAccount?.userId !== userId
+    ) {
       throw new NotFoundException(`No existe la transacción ${transactionId}.`);
     }
 
@@ -174,18 +180,22 @@ export class TransactionsService {
     return this.buildTransactionStatus(normalized ?? directMatch);
   }
 
-  async findStatusByReference(userId: string, reference: string) {
+  async findStatusByReference(userId: string, reference: string, isAdmin = false) {
     const matches = await this.prisma.transaction.findMany({
-      where: {
-        AND: [
-          {
+      where: isAdmin
+        ? {
             OR: [{ reference }, { externalReference: reference }]
-          },
-          {
-            OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
           }
-        ]
-      },
+        : {
+            AND: [
+              {
+                OR: [{ reference }, { externalReference: reference }]
+              },
+              {
+                OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
+              }
+            ]
+          },
       include: this.transactionDetailInclude,
       orderBy: {
         createdAt: "desc"
@@ -195,7 +205,7 @@ export class TransactionsService {
     return this.buildTransactionStatus(this.normalizeMatchedTransactions(matches));
   }
 
-  async getReceiptData(userId: string, transactionId: string) {
+  async getReceiptData(userId: string, transactionId: string, isAdmin = false) {
     const transaction = await this.prisma.transaction.findUnique({
       where: { id: transactionId },
       include: this.transactionDetailInclude
@@ -205,7 +215,11 @@ export class TransactionsService {
       throw new NotFoundException(`No existe la transacción ${transactionId}.`);
     }
 
-    if (transaction.account.userId !== userId && transaction.counterpartyAccount?.userId !== userId) {
+    if (
+      !isAdmin &&
+      transaction.account.userId !== userId &&
+      transaction.counterpartyAccount?.userId !== userId
+    ) {
       throw new NotFoundException(`No existe la transacción ${transactionId}.`);
     }
 
@@ -225,12 +239,13 @@ export class TransactionsService {
   async deposit(
     userId: string,
     data: DepositDto,
+    isAdmin = false,
     type: TransactionType = TransactionType.DEPOSIT,
     externalReference?: string
   ) {
     return this.prisma.$transaction(async (tx) => {
       const account = await this.getAccountByNumber(data.accountNumber, tx);
-      if (account.userId !== userId) {
+      if (!isAdmin && account.userId !== userId) {
         throw new BadRequestException("No puedes operar cuentas de otro usuario.");
       }
       const nextBalance = Number(account.balance) + data.amount;
@@ -259,10 +274,10 @@ export class TransactionsService {
     });
   }
 
-  async withdraw(userId: string, data: WithdrawDto) {
+  async withdraw(userId: string, data: WithdrawDto, isAdmin = false) {
     return this.prisma.$transaction(async (tx) => {
       const account = await this.getAccountByNumber(data.accountNumber, tx);
-      if (account.userId !== userId) {
+      if (!isAdmin && account.userId !== userId) {
         throw new BadRequestException("No puedes operar cuentas de otro usuario.");
       }
       const currentBalance = Number(account.balance);
@@ -299,7 +314,7 @@ export class TransactionsService {
     });
   }
 
-  async transfer(userId: string, data: TransferDto) {
+  async transfer(userId: string, data: TransferDto, isAdmin = false) {
     if (data.sourceAccountNumber === data.destinationAccountNumber) {
       throw new BadRequestException("La cuenta origen y destino no pueden ser iguales.");
     }
@@ -307,7 +322,7 @@ export class TransactionsService {
     return this.prisma.$transaction(async (tx) => {
       const source = await this.getAccountByNumber(data.sourceAccountNumber, tx);
       const destination = await this.getAccountByNumber(data.destinationAccountNumber, tx);
-      if (source.userId !== userId) {
+      if (!isAdmin && source.userId !== userId) {
         throw new BadRequestException("La cuenta origen no pertenece al usuario autenticado.");
       }
       const { internalReference, externalReference } = this.resolveReferences(

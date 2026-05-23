@@ -18,6 +18,7 @@ export class AuthService {
         firstName: true,
         lastName: true,
         email: true,
+        role: true,
         passwordHash: true
       }
     } as any);
@@ -34,7 +35,8 @@ export class AuthService {
         id: user.id,
         firstName: user.firstName,
         lastName: user.lastName,
-        email: user.email
+        email: user.email,
+        role: (user as any).role
       }
     };
   }
@@ -46,9 +48,10 @@ export class AuthService {
         id: true,
         firstName: true,
         lastName: true,
-        email: true
+        email: true,
+        role: true
       }
-    });
+    } as any);
 
     if (!user) {
       throw new UnauthorizedException("Sesión inválida.");

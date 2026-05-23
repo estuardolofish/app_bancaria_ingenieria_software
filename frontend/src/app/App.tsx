@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { DashboardLayout } from "./layout/DashboardLayout";
 import { SidebarNav } from "../components/ui/SectionCard";
-import { navigationItems } from "../data/navigation";
+import { adminNavigationItems, customerNavigationItems } from "../data/navigation";
 import { ActivitySection } from "../features/activity/components/ActivitySection";
 import { OperationsSection } from "../features/operations/components/OperationsSection";
 import { OverviewSection } from "../features/overview/components/OverviewSection";
@@ -9,7 +9,7 @@ import { PartnerSection } from "../features/partner/components/PartnerSection";
 import { UserSection } from "../features/users/components/UserSection";
 import { useBankingDashboard } from "../hooks/useBankingDashboard";
 import { getMe, login, logout, recoverPassword } from "../services/api";
-import type { NavSection } from "../types/banking";
+import type { AuthUser, NavSection } from "../types/banking";
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>("overview");
@@ -23,15 +23,31 @@ export default function App() {
   const [recoverPasswordValue, setRecoverPasswordValue] = useState("");
   const [recoverMessage, setRecoverMessage] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const { summary, accounts, transactions, status, loading, refreshData, actions } =
     useBankingDashboard(isAuthenticated);
+  const navigationItems =
+    authUser?.role === "ADMIN" ? adminNavigationItems : customerNavigationItems;
+  const isAdmin = authUser?.role === "ADMIN";
 
   useEffect(() => {
     getMe()
-      .then(() => setIsAuthenticated(true))
-      .catch(() => setIsAuthenticated(false))
+      .then((user) => {
+        setAuthUser(user as AuthUser);
+        setIsAuthenticated(true);
+      })
+      .catch(() => {
+        setAuthUser(null);
+        setIsAuthenticated(false);
+      })
       .finally(() => setAuthLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!navigationItems.some((item) => item.id === activeSection)) {
+      setActiveSection(navigationItems[0]?.id ?? "overview");
+    }
+  }, [activeSection, navigationItems]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +56,8 @@ export default function App() {
 
     try {
       await login({ email, password });
-      await getMe();
+      const me = (await getMe()) as AuthUser;
+      setAuthUser(me);
       setIsAuthenticated(true);
       setPassword("");
       await refreshData();
@@ -56,6 +73,7 @@ export default function App() {
       await logout();
     } finally {
       setIsAuthenticated(false);
+      setAuthUser(null);
       setEmail("");
       setPassword("");
     }
@@ -151,6 +169,9 @@ export default function App() {
   function renderSection() {
     switch (activeSection) {
       case "users":
+        if (!isAdmin) {
+          return <OverviewSection summary={summary} status={status} />;
+        }
         return (
           <UserSection
             onCreateUser={actions.createUser}
@@ -163,10 +184,15 @@ export default function App() {
             onDeposit={actions.createDeposit}
             onWithdraw={actions.createWithdraw}
             onTransfer={actions.createTransfer}
+            mode={isAdmin ? "admin" : "customer"}
           />
         );
       case "partner":
-        return <PartnerSection onPartnerDeposit={actions.createPartnerDeposit} />;
+        return isAdmin ? (
+          <PartnerSection onPartnerDeposit={actions.createPartnerDeposit} />
+        ) : (
+          <OverviewSection summary={summary} status={status} />
+        );
       case "activity":
         return (
           <ActivitySection
@@ -197,6 +223,9 @@ export default function App() {
             <h2 className="page-title">
               {navigationItems.find((item) => item.id === activeSection)?.label}
             </h2>
+            <p className="hint">
+              {authUser?.firstName} {authUser?.lastName} • {isAdmin ? "Administrador" : "Cliente"}
+            </p>
           </div>
           <div className="header-actions">
             <div className="status-chip">{loading ? "Cargando datos..." : status}</div>

@@ -7,29 +7,33 @@ import { PrismaService } from "../prisma/prisma.service";
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getSummary(userId: string) {
+  async getSummary(userId: string, isAdmin = false) {
     const [accountsCount, transactionsCount, balanceAggregate, accounts, transactions] = await Promise.all([
       this.prisma.account.count({
-        where: { userId }
+        where: isAdmin ? undefined : { userId }
       }),
       this.prisma.transaction.count({
-        where: {
-          OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
-        }
+        where: isAdmin
+          ? undefined
+          : {
+              OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
+            }
       }),
       this.prisma.account.aggregate({
-        where: { userId },
+        where: isAdmin ? undefined : { userId },
         _sum: { balance: true }
       }),
       this.prisma.account.findMany({
-        where: { userId },
+        where: isAdmin ? undefined : { userId },
         orderBy: { createdAt: "desc" },
         take: 5
       }),
       this.prisma.transaction.findMany({
-        where: {
-          OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
-        },
+        where: isAdmin
+          ? undefined
+          : {
+              OR: [{ account: { userId } }, { counterpartyAccount: { userId } }]
+            },
         orderBy: { createdAt: "desc" },
         take: 8
       })
@@ -37,7 +41,7 @@ export class DashboardService {
 
     return {
       stats: {
-        usersCount: 1,
+        usersCount: isAdmin ? await this.prisma.user.count() : 1,
         accountsCount,
         transactionsCount,
         totalBalance: decimalToNumber(balanceAggregate._sum.balance ?? 0)

@@ -41,6 +41,7 @@ export class PartnerService {
         description: dto.description ?? `Depósito externo desde ${client.name}`,
         externalReference: dto.externalReference
       },
+      true,
       TransactionType.API_DEPOSIT
     );
   }

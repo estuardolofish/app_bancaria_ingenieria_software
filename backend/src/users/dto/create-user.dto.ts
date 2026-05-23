@@ -1,4 +1,4 @@
-import { AccountType } from "@prisma/client";
+import { AccountType, UserRole } from "@prisma/client";
 import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from "class-validator";
 
 export class CreateUserDto {
@@ -24,4 +24,8 @@ export class CreateUserDto {
   @IsOptional()
   @IsEnum(AccountType)
   accountType?: AccountType;
+
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
 }
