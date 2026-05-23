@@ -6,8 +6,11 @@ import { PrismaService } from "../prisma/prisma.service";
 export class AccountsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(userId: string) {
     const accounts = await this.prisma.account.findMany({
+      where: {
+        userId
+      },
       include: {
         user: true
       },

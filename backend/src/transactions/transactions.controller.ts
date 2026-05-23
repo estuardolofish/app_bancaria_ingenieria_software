@@ -1,9 +1,13 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { SessionGuard } from "../auth/session.guard";
 import { DepositDto } from "./dto/deposit.dto";
 import { TransferDto } from "./dto/transfer.dto";
 import { WithdrawDto } from "./dto/withdraw.dto";
 import { TransactionsService } from "./transactions.service";
+
+type RequestWithUser = {
+  userId?: string;
+};
 
 @Controller("transactions")
 @UseGuards(SessionGuard)
@@ -11,22 +15,34 @@ export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
   @Get()
-  listRecent() {
-    return this.transactionsService.listRecent();
+  listRecent(@Req() request: RequestWithUser) {
+    if (!request.userId) {
+      throw new UnauthorizedException("No autenticado.");
+    }
+    return this.transactionsService.listRecent(request.userId);
   }
 
   @Post("deposit")
-  deposit(@Body() dto: DepositDto) {
-    return this.transactionsService.deposit(dto);
+  deposit(@Req() request: RequestWithUser, @Body() dto: DepositDto) {
+    if (!request.userId) {
+      throw new UnauthorizedException("No autenticado.");
+    }
+    return this.transactionsService.deposit(request.userId, dto);
   }
 
   @Post("withdraw")
-  withdraw(@Body() dto: WithdrawDto) {
-    return this.transactionsService.withdraw(dto);
+  withdraw(@Req() request: RequestWithUser, @Body() dto: WithdrawDto) {
+    if (!request.userId) {
+      throw new UnauthorizedException("No autenticado.");
+    }
+    return this.transactionsService.withdraw(request.userId, dto);
   }
 
   @Post("transfer")
-  transfer(@Body() dto: TransferDto) {
-    return this.transactionsService.transfer(dto);
+  transfer(@Req() request: RequestWithUser, @Body() dto: TransferDto) {
+    if (!request.userId) {
+      throw new UnauthorizedException("No autenticado.");
+    }
+    return this.transactionsService.transfer(request.userId, dto);
   }
 }

@@ -24,7 +24,17 @@ export class PartnerService {
       throw new UnauthorizedException("API key inválida o inactiva.");
     }
 
+    const account = await this.prisma.account.findUnique({
+      where: { number: dto.accountNumber },
+      select: { userId: true }
+    });
+
+    if (!account) {
+      throw new UnauthorizedException("Cuenta destino inválida.");
+    }
+
     return this.transactionsService.deposit(
+      account.userId,
       {
         accountNumber: dto.accountNumber,
         amount: dto.amount,

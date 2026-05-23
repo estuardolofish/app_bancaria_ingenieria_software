@@ -1,4 +1,13 @@
-import { Controller, Get, Header, Param, Res, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards
+} from "@nestjs/common";
 import { SessionGuard } from "../auth/session.guard";
 import { TransactionsService } from "./transactions.service";
 
@@ -146,23 +155,34 @@ function buildReceiptHtml(receipt: Awaited<ReturnType<TransactionsService["getRe
 export class TransactionStatusController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
+  private getUserId(request: { userId?: string }) {
+    if (!request.userId) {
+      throw new UnauthorizedException("No autenticado.");
+    }
+    return request.userId;
+  }
+
   @Get("transaction-status/:transactionId")
-  findById(@Param("transactionId") transactionId: string) {
-    return this.transactionsService.findStatusById(transactionId);
+  findById(@Req() request: { userId?: string }, @Param("transactionId") transactionId: string) {
+    return this.transactionsService.findStatusById(this.getUserId(request), transactionId);
   }
 
   @Get("transaction-status/reference/:reference")
-  findByReference(@Param("reference") reference: string) {
-    return this.transactionsService.findStatusByReference(reference);
+  findByReference(@Req() request: { userId?: string }, @Param("reference") reference: string) {
+    return this.transactionsService.findStatusByReference(this.getUserId(request), reference);
   }
 
   @Get("transactions/:transactionId/receipt")
   @Header("Content-Type", "text/html; charset=utf-8")
   async getReceipt(
+    @Req() request: { userId?: string },
     @Param("transactionId") transactionId: string,
     @Res() response: { send: (body: string) => void }
   ) {
-    const receipt = await this.transactionsService.getReceiptData(transactionId);
+    const receipt = await this.transactionsService.getReceiptData(
+      this.getUserId(request),
+      transactionId
+    );
     response.send(buildReceiptHtml(receipt));
   }
 }
