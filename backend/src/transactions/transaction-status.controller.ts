@@ -3,12 +3,8 @@ import {
   Get,
   Header,
   Param,
-  Req,
-  Res,
-  UnauthorizedException,
-  UseGuards
+  Res
 } from "@nestjs/common";
-import { SessionGuard } from "../auth/session.guard";
 import { TransactionsService } from "./transactions.service";
 
 function escapeHtml(value: string | null | undefined) {
@@ -151,44 +147,30 @@ function buildReceiptHtml(receipt: Awaited<ReturnType<TransactionsService["getRe
 }
 
 @Controller()
-@UseGuards(SessionGuard)
 export class TransactionStatusController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
-  private getRequestContext(request: { userId?: string; userRole?: string }) {
-    if (!request.userId) {
-      throw new UnauthorizedException("No autenticado.");
-    }
-    return { userId: request.userId, isAdmin: request.userRole === "ADMIN" };
-  }
-
   @Get("transaction-status/:transactionId")
-  findById(
-    @Req() request: { userId?: string; userRole?: string },
-    @Param("transactionId") transactionId: string
-  ) {
-    const { userId, isAdmin } = this.getRequestContext(request);
-    return this.transactionsService.findStatusById(userId, transactionId, isAdmin);
+  findById(@Param("transactionId") transactionId: string) {
+    return this.transactionsService.findStatusById("PUBLIC_ACCESS", transactionId, true);
   }
 
   @Get("transaction-status/reference/:reference")
-  findByReference(
-    @Req() request: { userId?: string; userRole?: string },
-    @Param("reference") reference: string
-  ) {
-    const { userId, isAdmin } = this.getRequestContext(request);
-    return this.transactionsService.findStatusByReference(userId, reference, isAdmin);
+  findByReference(@Param("reference") reference: string) {
+    return this.transactionsService.findStatusByReference("PUBLIC_ACCESS", reference, true);
   }
 
   @Get("transactions/:transactionId/receipt")
   @Header("Content-Type", "text/html; charset=utf-8")
   async getReceipt(
-    @Req() request: { userId?: string; userRole?: string },
     @Param("transactionId") transactionId: string,
     @Res() response: { send: (body: string) => void }
   ) {
-    const { userId, isAdmin } = this.getRequestContext(request);
-    const receipt = await this.transactionsService.getReceiptData(userId, transactionId, isAdmin);
+    const receipt = await this.transactionsService.getReceiptData(
+      "PUBLIC_ACCESS",
+      transactionId,
+      true
+    );
     response.send(buildReceiptHtml(receipt));
   }
 }

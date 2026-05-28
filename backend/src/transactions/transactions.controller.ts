@@ -5,7 +5,6 @@ import {
   Get,
   Post,
   Req,
-  UnauthorizedException,
   UseGuards
 } from "@nestjs/common";
 import { SessionGuard } from "../auth/session.guard";
@@ -20,23 +19,18 @@ type RequestWithUser = {
 };
 
 @Controller("transactions")
-@UseGuards(SessionGuard)
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
   @Get()
-  listRecent(@Req() request: RequestWithUser) {
-    if (!request.userId) {
-      throw new UnauthorizedException("No autenticado.");
-    }
-    return this.transactionsService.listRecent(request.userId, request.userRole === "ADMIN");
+  listRecent() {
+    return this.transactionsService.listRecent("PUBLIC_ACCESS", true);
   }
 
   @Post("deposit")
+  @UseGuards(SessionGuard)
   deposit(@Req() request: RequestWithUser, @Body() dto: DepositDto) {
-    if (!request.userId) {
-      throw new UnauthorizedException("No autenticado.");
-    }
+    if (!request.userId) throw new ForbiddenException("No autenticado.");
     if (request.userRole !== "ADMIN") {
       throw new ForbiddenException("Solo administradores pueden registrar depósitos.");
     }
@@ -44,10 +38,9 @@ export class TransactionsController {
   }
 
   @Post("withdraw")
+  @UseGuards(SessionGuard)
   withdraw(@Req() request: RequestWithUser, @Body() dto: WithdrawDto) {
-    if (!request.userId) {
-      throw new UnauthorizedException("No autenticado.");
-    }
+    if (!request.userId) throw new ForbiddenException("No autenticado.");
     if (request.userRole !== "ADMIN") {
       throw new ForbiddenException("Solo administradores pueden registrar débitos.");
     }
@@ -55,10 +48,9 @@ export class TransactionsController {
   }
 
   @Post("transfer")
+  @UseGuards(SessionGuard)
   transfer(@Req() request: RequestWithUser, @Body() dto: TransferDto) {
-    if (!request.userId) {
-      throw new UnauthorizedException("No autenticado.");
-    }
+    if (!request.userId) throw new ForbiddenException("No autenticado.");
     return this.transactionsService.transfer(request.userId, dto, request.userRole === "ADMIN");
   }
 }
