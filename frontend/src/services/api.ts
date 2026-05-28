@@ -39,6 +39,10 @@ export async function getTransactions() {
   return request("/transactions", { method: "GET" });
 }
 
+export async function getCards() {
+  return request("/cards", { method: "GET" });
+}
+
 export async function createUser(payload: Record<string, unknown>) {
   return request("/users", {
     method: "POST",
@@ -62,6 +66,20 @@ export async function createWithdraw(payload: Record<string, unknown>) {
 
 export async function createTransfer(payload: Record<string, unknown>) {
   return request("/transactions/transfer", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function enableCard(payload: Record<string, unknown>) {
+  return request("/cards/enable", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function confirmCardTransfer(payload: Record<string, unknown>) {
+  return request("/cards/confirm-transfer", {
     method: "POST",
     body: JSON.stringify(payload)
   });

@@ -34,6 +34,45 @@ export class CardsService {
     return `TRF-${timestamp}-${random}`;
   }
 
+  async listCards(userId: string, isAdmin = false) {
+    const cards = await this.prisma.card.findMany({
+      where: isAdmin ? undefined : { userId },
+      include: {
+        account: {
+          select: {
+            id: true,
+            number: true,
+            alias: true
+          }
+        },
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: "desc"
+      }
+    });
+
+    return cards.map((card) => ({
+      id: card.id,
+      holderName: card.holderName,
+      maskedNumber: card.maskedNumber,
+      expiryMonth: card.expiryMonth,
+      expiryYear: card.expiryYear,
+      status: card.status,
+      enabledAt: card.enabledAt,
+      disabledAt: card.disabledAt,
+      account: card.account,
+      user: card.user
+    }));
+  }
+
   private isExpired(expiryMonth: number, expiryYear: number) {
     const now = new Date();
     const expiryDate = new Date(expiryYear, expiryMonth - 1, 1);

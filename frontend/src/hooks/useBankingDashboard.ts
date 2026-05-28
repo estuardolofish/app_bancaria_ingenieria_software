@@ -1,34 +1,40 @@
 import { useEffect, useState } from "react";
 import {
   changePassword,
+  confirmCardTransfer as confirmCardTransferApi,
   createDeposit,
   createPartnerDeposit,
   createTransfer,
   createUser,
   createWithdraw,
+  enableCard as enableCardApi,
   getAccounts,
+  getCards,
   getDashboardSummary,
   getTransactions
 } from "../services/api";
-import type { Account, DashboardSummary, Transaction } from "../types/banking";
+import type { Account, Card, DashboardSummary, Transaction } from "../types/banking";
 
 export function useBankingDashboard(enabled = true) {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [cards, setCards] = useState<Card[]>([]);
   const [status, setStatus] = useState("Listo para operar.");
   const [loading, setLoading] = useState(true);
 
   async function refreshData() {
-    const [summaryResponse, accountsResponse, transactionsResponse] = await Promise.all([
+    const [summaryResponse, accountsResponse, transactionsResponse, cardsResponse] = await Promise.all([
       getDashboardSummary(),
       getAccounts(),
-      getTransactions()
+      getTransactions(),
+      getCards()
     ]);
 
     setSummary(summaryResponse);
     setAccounts(accountsResponse);
     setTransactions(transactionsResponse);
+    setCards(cardsResponse);
   }
 
   useEffect(() => {
@@ -58,6 +64,7 @@ export function useBankingDashboard(enabled = true) {
     summary,
     accounts,
     transactions,
+    cards,
     status,
     loading,
     refreshData,
@@ -72,6 +79,10 @@ export function useBankingDashboard(enabled = true) {
         runAction("Transferencia completada.", () => createTransfer(payload)),
       createPartnerDeposit: (payload: Record<string, unknown>) =>
         runAction("Depósito externo registrado.", () => createPartnerDeposit(payload)),
+      enableCard: (payload: Record<string, unknown>) =>
+        runAction("Tarjeta habilitada correctamente.", () => enableCardApi(payload)),
+      confirmCardTransfer: (payload: Record<string, unknown>) =>
+        runAction("Transferencia con tarjeta completada.", () => confirmCardTransferApi(payload)),
       changePassword: (payload: { currentPassword: string; newPassword: string }) =>
         runAction("Contraseña actualizada correctamente.", () => changePassword(payload))
     }

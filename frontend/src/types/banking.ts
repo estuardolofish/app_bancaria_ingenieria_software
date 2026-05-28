@@ -1,4 +1,4 @@
-export type NavSection = "overview" | "users" | "operations" | "partner" | "activity";
+export type NavSection = "overview" | "users" | "operations" | "cards" | "partner" | "activity";
 export type UserRole = "ADMIN" | "CUSTOMER";
 
 export type AuthUser = {
@@ -51,4 +51,26 @@ export type DashboardSummary = {
     balance: number;
   }>;
   latestTransactions: Transaction[];
+};
+
+export type Card = {
+  id: string;
+  holderName: string;
+  maskedNumber: string;
+  expiryMonth: number;
+  expiryYear: number;
+  status: "ENABLED" | "DISABLED";
+  enabledAt?: string | null;
+  disabledAt?: string | null;
+  account: {
+    id: string;
+    number: string;
+    alias: string;
+  };
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
 };

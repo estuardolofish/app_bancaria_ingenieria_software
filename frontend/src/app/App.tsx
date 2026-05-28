@@ -3,6 +3,7 @@ import { DashboardLayout } from "./layout/DashboardLayout";
 import { SidebarNav } from "../components/ui/SectionCard";
 import { adminNavigationItems, customerNavigationItems } from "../data/navigation";
 import { ActivitySection } from "../features/activity/components/ActivitySection";
+import { CardsSection } from "../features/cards/components/CardsSection";
 import { OperationsSection } from "../features/operations/components/OperationsSection";
 import { OverviewSection } from "../features/overview/components/OverviewSection";
 import { PartnerSection } from "../features/partner/components/PartnerSection";
@@ -24,7 +25,7 @@ export default function App() {
   const [recoverMessage, setRecoverMessage] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const { summary, accounts, transactions, status, loading, refreshData, actions } =
+  const { summary, accounts, transactions, cards, status, loading, refreshData, actions } =
     useBankingDashboard(isAuthenticated);
   const navigationItems =
     authUser?.role === "ADMIN" ? adminNavigationItems : customerNavigationItems;
@@ -185,6 +186,15 @@ export default function App() {
             onWithdraw={actions.createWithdraw}
             onTransfer={actions.createTransfer}
             mode={isAdmin ? "admin" : "customer"}
+          />
+        );
+      case "cards":
+        return (
+          <CardsSection
+            cards={cards}
+            mode={isAdmin ? "admin" : "customer"}
+            onEnableCard={actions.enableCard}
+            onConfirmCardTransfer={actions.confirmCardTransfer}
           />
         );
       case "partner":
