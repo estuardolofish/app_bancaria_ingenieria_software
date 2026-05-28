@@ -50,6 +50,21 @@ export async function createUser(payload: Record<string, unknown>) {
   });
 }
 
+export async function getUsers() {
+  return request("/users", { method: "GET" });
+}
+
+export async function getUserById(userId: string) {
+  return request(`/users/${userId}`, { method: "GET" });
+}
+
+export async function updateUser(userId: string, payload: Record<string, unknown>) {
+  return request(`/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload)
+  });
+}
+
 export async function createDeposit(payload: Record<string, unknown>) {
   return request("/transactions/deposit", {
     method: "POST",

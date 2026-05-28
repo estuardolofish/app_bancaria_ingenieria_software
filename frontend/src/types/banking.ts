@@ -74,3 +74,17 @@ export type Card = {
     email: string;
   };
 };
+
+export type UserSummary = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: UserRole;
+  accounts: Account[];
+};
+
+export type UserDetail = UserSummary & {
+  createdAt: string;
+  updatedAt: string;
+};
