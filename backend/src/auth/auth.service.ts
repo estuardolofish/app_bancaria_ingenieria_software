@@ -10,9 +10,12 @@ export class AuthService {
     private readonly sessionStore: SessionStore
   ) {}
 
-  async login(email: string, password: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
+  async login(identifier: string, password: string) {
+    const normalized = identifier.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: normalized }, { accounts: { some: { alias: normalized } } }]
+      },
       select: {
         id: true,
         firstName: true,

@@ -110,7 +110,7 @@ export async function createPartnerDeposit(payload: Record<string, unknown>) {
   });
 }
 
-export async function login(payload: { email: string; password: string }) {
+export async function login(payload: { identifier: string; password: string }) {
   return request("/auth/login", {
     method: "POST",
     body: JSON.stringify(payload)

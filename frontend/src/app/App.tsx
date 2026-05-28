@@ -14,7 +14,7 @@ import type { AuthUser, NavSection } from "../types/banking";
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>("overview");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(true);
   const [authSubmitting, setAuthSubmitting] = useState(false);
@@ -56,7 +56,7 @@ export default function App() {
     setAuthError("");
 
     try {
-      await login({ email, password });
+      await login({ identifier, password });
       const me = (await getMe()) as AuthUser;
       setAuthUser(me);
       setIsAuthenticated(true);
@@ -75,7 +75,7 @@ export default function App() {
     } finally {
       setIsAuthenticated(false);
       setAuthUser(null);
-      setEmail("");
+      setIdentifier("");
       setPassword("");
     }
   }
@@ -110,7 +110,7 @@ export default function App() {
           {recoverMode ? (
             <form onSubmit={handleRecoverPassword}>
               <input
-                type="email"
+                type="text"
                 placeholder="correo@ejemplo.com"
                 value={recoverEmail}
                 onChange={(event) => setRecoverEmail(event.target.value)}
@@ -132,10 +132,14 @@ export default function App() {
           ) : (
             <form onSubmit={handleLogin}>
               <input
-                type="email"
-                placeholder="correo@ejemplo.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                type="text"
+                placeholder="correo o alias"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
               <input

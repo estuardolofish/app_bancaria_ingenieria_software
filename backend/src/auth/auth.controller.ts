@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -44,7 +45,11 @@ export class AuthController {
 
   @Post("login")
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) response: ResponseWithCookies) {
-    const { sessionId, user } = await this.authService.login(dto.email, dto.password);
+    const identifier = dto.identifier ?? dto.email;
+    if (!identifier) {
+      throw new BadRequestException("Debes enviar correo o alias.");
+    }
+    const { sessionId, user } = await this.authService.login(identifier, dto.password);
 
     response.cookie(SESSION_COOKIE_NAME, sessionId, getSessionCookieOptions());
 
