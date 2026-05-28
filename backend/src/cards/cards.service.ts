@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { CardStatus, Prisma, TransactionType } from "@prisma/client";
+import { CardStatus, TransactionType } from "@prisma/client";
 import { createHash } from "crypto";
 import { serializeTransaction } from "../common/serializers/transaction.serializer";
 import { toMoney } from "../common/utils/money";
@@ -20,7 +20,7 @@ export class CardsService {
   }
 
   private sanitizeCardNumber(value: string) {
-    return value.replace(/\s+/g, "");
+    return value.replace(/[\s-]+/g, "");
   }
 
   private maskCardNumber(cardNumber: string) {
@@ -32,6 +32,13 @@ export class CardsService {
     const timestamp = Date.now().toString().slice(-8);
     const random = Math.floor(1000 + Math.random() * 9000);
     return `TRF-${timestamp}-${random}`;
+  }
+
+  private isExpired(expiryMonth: number, expiryYear: number) {
+    const now = new Date();
+    const expiryDate = new Date(expiryYear, expiryMonth - 1, 1);
+    const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    return expiryDate < currentMonth;
   }
 
   async enableCard(userId: string, data: EnableCardDto, isAdmin = false) {
@@ -55,9 +62,7 @@ export class CardsService {
 
       const holderName = this.sanitizeText(data.holderName);
       const now = new Date();
-      const expiryDate = new Date(data.expiryYear, data.expiryMonth - 1, 1);
-      const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      if (expiryDate < currentMonth) {
+      if (this.isExpired(data.expiryMonth, data.expiryYear)) {
         throw new BadRequestException("La tarjeta está expirada.");
       }
 
@@ -125,8 +130,15 @@ export class CardsService {
     return this.prisma.$transaction(async (tx) => {
       const holderName = this.sanitizeText(data.holderName);
       const cardNumber = this.sanitizeCardNumber(data.cardNumber);
+      if (!/^\d{12,19}$/.test(cardNumber)) {
+        throw new BadRequestException("El número de tarjeta es inválido.");
+      }
+      const cvc = data.cvc.trim();
+      if (!/^\d{3,4}$/.test(cvc)) {
+        throw new BadRequestException("El CVC es inválido.");
+      }
       const numberHash = this.hashValue(cardNumber);
-      const cvcHash = this.hashValue(data.cvc.trim());
+      const cvcHash = this.hashValue(cvc);
 
       const card = await tx.card.findFirst({
         where: {
@@ -144,6 +156,9 @@ export class CardsService {
 
       if (card.cvcHash !== cvcHash) {
         throw new BadRequestException("Datos de tarjeta inválidos.");
+      }
+      if (this.isExpired(card.expiryMonth, card.expiryYear)) {
+        throw new BadRequestException("La tarjeta está expirada.");
       }
 
       if (!isAdmin && card.userId !== userId) {
