@@ -39,6 +39,10 @@ export async function getTransactions() {
   return request("/transactions", { method: "GET" });
 }
 
+export async function getMyTransactions() {
+  return request("/transactions/me", { method: "GET" });
+}
+
 export async function getCards() {
   return request("/cards", { method: "GET" });
 }

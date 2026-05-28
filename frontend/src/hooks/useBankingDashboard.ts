@@ -11,7 +11,7 @@ import {
   getAccounts,
   getCards,
   getDashboardSummary,
-  getTransactions
+  getMyTransactions
 } from "../services/api";
 import type { Account, Card, DashboardSummary, Transaction } from "../types/banking";
 
@@ -27,7 +27,7 @@ export function useBankingDashboard(enabled = true) {
     const [summaryResponse, accountsResponse, transactionsResponse, cardsResponse] = await Promise.all([
       getDashboardSummary(),
       getAccounts(),
-      getTransactions(),
+      getMyTransactions(),
       getCards()
     ]);
 

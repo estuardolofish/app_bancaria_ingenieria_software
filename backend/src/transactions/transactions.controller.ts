@@ -27,6 +27,13 @@ export class TransactionsController {
     return this.transactionsService.listRecent("PUBLIC_ACCESS", true);
   }
 
+  @Get("me")
+  @UseGuards(SessionGuard)
+  listMyRecent(@Req() request: RequestWithUser) {
+    if (!request.userId) throw new ForbiddenException("No autenticado.");
+    return this.transactionsService.listRecent(request.userId, request.userRole === "ADMIN");
+  }
+
   @Post("deposit")
   @UseGuards(SessionGuard)
   deposit(@Req() request: RequestWithUser, @Body() dto: DepositDto) {
