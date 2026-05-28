@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { HealthController } from "./health.controller";
 import { AccountsModule } from "./accounts/accounts.module";
 import { AuthModule } from "./auth/auth.module";
+import { CardsModule } from "./cards/cards.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { PartnerModule } from "./partner/partner.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -16,6 +17,7 @@ import { UsersModule } from "./users/users.module";
     AuthModule,
     UsersModule,
     AccountsModule,
+    CardsModule,
     TransactionsModule,
     PartnerModule,
     DashboardModule
